@@ -1,5 +1,10 @@
 # secp256k1 for Vector
 
+[![mainnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-secp256k1/badges/mainnet.json)](https://github.com/blueshift-gg/vector-secp256k1/actions/workflows/badges.yml)
+[![devnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-secp256k1/badges/devnet.json)](https://github.com/blueshift-gg/vector-secp256k1/actions/workflows/badges.yml)
+[![audit](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-secp256k1/badges/audit.json)](https://github.com/blueshift-gg/vector-secp256k1/actions/workflows/badges.yml)
+[![formal verification](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-secp256k1/badges/formal-verification.json)](https://github.com/blueshift-gg/vector-secp256k1/actions/workflows/badges.yml)
+
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp256k1 key with plain ECDSA, as Bitcoin libraries, HSMs and cloud key services sign. For an Ethereum wallet, use [vector-eip191](https://github.com/blueshift-gg/vector-eip191).
 
 > [!WARNING]
@@ -16,34 +21,36 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp2
 ## Use it
 
 ```rust
-use solana_vector_secp256k1_sdk::ID as SECP256K1;
+use solana_vector_sdk::{execute, Options};
 
-let advance = sign_advance_instructions(
-    AdvanceSigner::new(&SECP256K1, &public_key),
-    &nonce,
-    |message| {
-        let signature: Signature = key.sign_prehash(&Sha256::digest(signed(message))).unwrap();
-        signature.to_bytes()
-    },
-    &[],
-    &[passthrough],
-    None,
-    None,
-);
+let mut signer = solana_vector_secp256k1_sdk::signer(&public_key, |digest| {
+    let signature: Signature = key.sign_prehash(digest)?;
+    Ok(signature.to_bytes().into())
+});
+let executed = execute(
+    &mut [signer.at(nonce)],
+    &fee_payer,
+    &instructions,
+    &Options { valid_until: Some(slot + 150), ..Options::default() },
+)?;
 ```
 
 ```ts
-import { SECP256K1, signMessageSecp256k1 } from "@blueshift-gg/vector/secp256k1";
+import { execute } from "@blueshift-gg/vector";
+import { secp256k1Signer } from "@blueshift-gg/vector/secp256k1";
 
-const advance = signAdvanceInstructions(
-  { verifier: SECP256K1, identity: publicKey, nonce },
-  (message) => signMessageSecp256k1(key, message),
-  [],
-  [passthrough]
-);
+const signer = secp256k1Signer(publicKey, (digest) => kms.signDigest(digest));
+const { instructions } = await execute({
+  signers: [{ signer, nonce }],
+  feePayer,
+  instructions: actions,
+  validUntil: slot + 150,
+});
 ```
 
-`passthrough` is what the account does. Creating an account, and everything else that is the same for every verifier, is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
+The SDK hands your function the 32-byte digest to sign, and never sees the key. Do not hash it again.
+
+`initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
 ## What it refuses
 
@@ -57,12 +64,16 @@ It refuses a next key: a secp256k1 account keeps its key.
 
 ```text
 program/    the verifier: one `verify` function on solana-vector-verifier
-sdk/        solana-vector-secp256k1-sdk: its address and lengths, which the program uses too
+sdk/        solana-vector-secp256k1-sdk: its address, lengths and signer. The program takes its ID from here
+idl.json    the IDL, read from the SDK by Codama
 ```
 
 ```sh
 cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
 cargo test --workspace
+
+# The exact bytes that are deployed, in Docker.
+solana-verify build --library-name vector_secp256k1
 ```
 
 The tests run this program with Vector's, through Vector's [test harness](https://github.com/blueshift-gg/vector/tree/master/crates/testing).

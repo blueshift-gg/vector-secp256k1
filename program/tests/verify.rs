@@ -16,7 +16,7 @@ use solana_vector_sdk::{
     advance_message, create_advance_instructions, create_initialize_instruction, find_vector_pda,
     signed, AdvanceSigner,
 };
-use solana_vector_secp256k1_sdk::{ID as SECP256K1, IDENTITY_LEN};
+use solana_vector_secp256k1_sdk::{signer, ID as SECP256K1};
 use solana_vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, Key, NONCE,
 };
@@ -32,14 +32,6 @@ fn mollusk() -> Mollusk {
 fn secp256k1_compressed_pubkey(signing_key: &Secp256k1SigningKey) -> [u8; 33] {
     let encoded = signing_key.verifying_key().to_encoded_point(true);
     encoded.as_bytes().try_into().expect("a compressed point")
-}
-
-/// `r || s` over the SHA-256 of `"vector:" || message`.
-fn sign_message_secp256k1(signing_key: &Secp256k1SigningKey, message: &[u8; 32]) -> [u8; 64] {
-    let (signature, _recid) = signing_key
-        .sign_prehash(&Sha256::digest(signed(message)))
-        .expect("secp256k1 signing failed");
-    signature.to_bytes().into()
 }
 
 /// The order of the group, big-endian.
@@ -159,10 +151,10 @@ fn with_key(run: impl FnOnce(Key)) {
     let key = small(1);
     run(Key {
         name: "secp256k1",
-        verifier: &SECP256K1,
-        identity: &secp256k1_compressed_pubkey(&key),
-        identity_len: IDENTITY_LEN,
-        sign: &|message| sign_message_secp256k1(&key, message).to_vec(),
+        signer: signer(&secp256k1_compressed_pubkey(&key), |digest| {
+            let (signature, _recid) = key.sign_prehash(digest)?;
+            Ok(signature.to_bytes().into())
+        }),
         mollusk,
     });
 }

@@ -26,6 +26,7 @@ solana-instruction = "3.4.0"
 solana-program-error = "3.0"
 solana-vector-sdk = { workspace = true }
 solana-vector-testing = { workspace = true }
+solana-vector-secp256k1-sdk = { workspace = true, features = ["client"] }
 
 [lints]
 workspace = true
