@@ -12,13 +12,10 @@ use sha2::{Digest, Sha256};
 use solana_account::Account;
 use solana_address::Address;
 use solana_program_error::ProgramError;
-use solana_vector_sdk::{
-    advance_message, create_advance_instructions, create_initialize_instruction, find_vector_pda,
-    signed, AdvanceSigner,
-};
+use solana_vector_sdk::{find_vector_pda, signed, Prepared};
 use solana_vector_secp256k1_sdk::{signer, ID as SECP256K1};
 use solana_vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };
 
 /// Vector and this verifier, as built.
@@ -82,6 +79,7 @@ struct Account1 {
     vector: Address,
     accounts: Vec<(Address, Account)>,
     message: [u8; 32],
+    prepared: Prepared,
 }
 
 fn world(key: &Secp256k1SigningKey) -> Account1 {
@@ -100,18 +98,14 @@ fn world_of(key: &[u8; 33]) -> Account1 {
         vector,
         build_vector_account(NONCE, &SECP256K1, &identity, lamports, &identity),
     )];
-    let message = advance_message(
-        &[(AdvanceSigner::new(&SECP256K1, &identity), NONCE)],
-        &[],
-        &[],
-        None,
-        None,
-    );
+    let prepared = unsigned(&SECP256K1, &identity, &[], NONCE, &[]);
+    let message = prepared.message;
     Account1 {
         identity,
         vector,
         accounts,
         message,
+        prepared,
     }
 }
 
@@ -129,11 +123,7 @@ fn sign(key: &Secp256k1SigningKey, prehash: &[u8; 32]) -> [u8; 64] {
 /// Run an advance with `signature` in its `Verify`, on `world`'s account;
 /// `None` is success.
 fn advance(world: &Account1, signature: &[u8], expected: Option<ProgramError>) {
-    let ixs = create_advance_instructions(
-        &world.message,
-        &[(AdvanceSigner::new(&SECP256K1, &world.identity), signature)],
-        None,
-    );
+    let ixs = world.prepared.clone().finish(&[signature]).unwrap();
     let check = match expected {
         None => Check::success(),
         Some(error) => Check::err(error),
@@ -274,7 +264,9 @@ fn keys_at_the_generator_initialize_and_sign() {
         let (system, system_account) = keyed_account_for_system_program();
         let payer = Address::new_unique();
         let (vector, _) = find_vector_pda(&SECP256K1, &identity);
-        let init = create_initialize_instruction(&payer, &SECP256K1, &identity);
+        let init = signer(&identity, |_| Err("no key".into()))
+            .initialize(&payer)
+            .remove(0);
         let result = mollusk().process_instruction(
             &init,
             &[
@@ -335,29 +327,8 @@ fn a_next_key_is_refused() {
     let key = small(3);
     let world = world(&key);
     let next_key = secp256k1_compressed_pubkey(&small(4));
-    let message = advance_message(
-        &[(
-            AdvanceSigner {
-                next_key: &next_key,
-                ..AdvanceSigner::new(&SECP256K1, &world.identity)
-            },
-            NONCE,
-        )],
-        &[],
-        &[],
-        None,
-        None,
-    );
-    let ixs = create_advance_instructions(
-        &message,
-        &[(
-            AdvanceSigner {
-                next_key: &next_key,
-                ..AdvanceSigner::new(&SECP256K1, &world.identity)
-            },
-            &sign(&key, &prehash(&message)),
-        )],
-        None,
-    );
+    let prepared = unsigned(&SECP256K1, &world.identity, &next_key, NONCE, &[]);
+    let message = prepared.message;
+    let ixs = prepared.finish(&[sign(&key, &prehash(&message))]).unwrap();
     process_transaction(&mollusk(), &ixs, &world.accounts, &refused);
 }
