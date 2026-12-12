@@ -12,7 +12,7 @@ crate-type = ["cdylib", "lib"]
 [dependencies]
 pinocchio = { workspace = true }
 solana-secp256k1 = "0.2.1"
-solana-secp256k1-ecdsa = { version = "0.2.0", default-features = false, features = ["sha256"] }
+solana-secp256k1-ecdsa = { version = "0.2.0", default-features = false, features = ["sha256", "static-syscalls"] }
 solana-vector-secp256k1-sdk = { workspace = true }
 solana-vector-verifier = { workspace = true }
 

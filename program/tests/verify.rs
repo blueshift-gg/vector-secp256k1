@@ -169,6 +169,11 @@ fn withdraw_via_advance() {
     with_key(|key| key.withdraw_via_advance());
 }
 
+#[test]
+fn refusals() {
+    with_key(|key| key.refusals());
+}
+
 const REJECTED: Option<ProgramError> = Some(ProgramError::MissingRequiredSignature);
 
 #[test]
