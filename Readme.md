@@ -1,10 +1,5 @@
 # secp256k1 for Vector
 
-[![mainnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-secp256k1/badges/mainnet.json)](https://github.com/blueshift-gg/vector-secp256k1/actions/workflows/badges.yml)
-[![devnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-secp256k1/badges/devnet.json)](https://github.com/blueshift-gg/vector-secp256k1/actions/workflows/badges.yml)
-[![audit](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-secp256k1/badges/audit.json)](https://github.com/blueshift-gg/vector-secp256k1/actions/workflows/badges.yml)
-[![formal verification](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-secp256k1/badges/formal-verification.json)](https://github.com/blueshift-gg/vector-secp256k1/actions/workflows/badges.yml)
-
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp256k1 key with plain ECDSA, as Bitcoin libraries, HSMs and cloud key services sign. For an Ethereum wallet, use [vector-eip191](https://github.com/blueshift-gg/vector-eip191).
 
 > [!WARNING]
@@ -71,9 +66,6 @@ idl.json    the IDL, read from the SDK by Codama
 ```sh
 cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
 cargo test --workspace
-
-# The exact bytes that are deployed, in Docker.
-solana-verify build --library-name vector_secp256k1
 ```
 
 The tests run this program with Vector's, through Vector's [test harness](https://github.com/blueshift-gg/vector/tree/master/crates/testing).

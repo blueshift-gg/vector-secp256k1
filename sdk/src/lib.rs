@@ -1,5 +1,4 @@
-//! The plain secp256k1 ECDSA verifier for Vector accounts: its address and
-//! its lengths.
+//! The SDK of the plain secp256k1 ECDSA verifier for Vector accounts.
 //!
 //! The identity is the sec1-compressed public key. A signature is the
 //! 64-byte `(r, s)`, with no recovery id, over the SHA-256 of

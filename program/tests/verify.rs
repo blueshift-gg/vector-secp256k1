@@ -138,12 +138,7 @@ fn advance(world: &Account1, signature: &[u8], expected: Option<ProgramError>) {
         None => Check::success(),
         Some(error) => Check::err(error),
     };
-    process_transaction(
-        &mollusk(),
-        &ixs.iter().collect::<Vec<_>>(),
-        &world.accounts,
-        &[check],
-    );
+    process_transaction(&mollusk(), &ixs, &world.accounts, &[check]);
 }
 
 /// The scenarios every scheme shares, with the key 1.
@@ -364,10 +359,5 @@ fn a_next_key_is_refused() {
         )],
         None,
     );
-    process_transaction(
-        &mollusk(),
-        &ixs.iter().collect::<Vec<_>>(),
-        &world.accounts,
-        &refused,
-    );
+    process_transaction(&mollusk(), &ixs, &world.accounts, &refused);
 }
