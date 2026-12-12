@@ -16,7 +16,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp2
 | Identity | the 33-byte compressed public key |
 | Signature | 64 bytes, `(r, s)`, with no recovery id |
 | The key signs | the SHA-256 of `"vector:" \|\| message` |
-| Compute units | 72.6K, with the `Advance` |
+| Compute units | 71.0K, with the `Advance` |
 
 ## Use it
 
