@@ -7,7 +7,7 @@
 
 use solana_address::declare_id;
 #[cfg(feature = "client")]
-use vector_sdk::{signed_hash, SignError, VectorSigner};
+use vector_signer::{signed_hash, SignError, VectorSigner};
 
 #[cfg(feature = "idl")]
 codama::codama_program!(name = "vector-secp256k1");
@@ -20,7 +20,7 @@ pub const IDENTITY_LEN: usize = 33;
 /// Length of a signature.
 pub const SIGNATURE_LEN: usize = 64;
 
-/// The signer of a public key, for everything in `vector-sdk`. `sign`
+/// The signer of a public key, for everything in `vector-signer`. `sign`
 /// signs the bytes it is given: a 32-byte digest, not to be hashed again.
 #[cfg(feature = "client")]
 pub fn signer<'a>(
@@ -32,7 +32,7 @@ pub fn signer<'a>(
     })
 }
 
-/// The instruction, as the IDL has it: `vector_sdk::execute` builds it.
+/// The instruction, as the IDL has it: `vector_signer::execute` builds it.
 #[allow(dead_code)]
 #[cfg_attr(feature = "idl", derive(codama::CodamaInstructions))]
 #[repr(u8)]

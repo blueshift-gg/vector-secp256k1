@@ -12,8 +12,8 @@ use sha2::{Digest, Sha256};
 use solana_account::Account;
 use solana_address::Address;
 use solana_program_error::ProgramError;
-use vector_sdk::{find_vector_pda, signed, Prepared};
 use vector_secp256k1::{signer, ID as SECP256K1};
+use vector_signer::{find_vector_pda, signed, Prepared};
 use vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };

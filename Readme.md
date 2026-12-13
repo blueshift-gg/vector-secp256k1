@@ -16,7 +16,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp2
 ## Use it
 
 ```rust
-use vector_sdk::{execute, Options};
+use vector_signer::{execute, Options};
 
 let mut signer = vector_secp256k1::signer(&public_key, |digest| {
     let signature: Signature = key.sign_prehash(digest)?;
@@ -58,7 +58,7 @@ It refuses a next key: a secp256k1 account keeps its key.
 ## This repository
 
 ```text
-program/    the verifier: one `verify` function on vector-verifier
+program/    the verifier: one `verify` function on vector-interface
 sdk/        vector-secp256k1: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```
