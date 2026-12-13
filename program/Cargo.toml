@@ -13,8 +13,8 @@ crate-type = ["cdylib", "lib"]
 pinocchio = { workspace = true }
 solana-secp256k1 = "0.2.1"
 solana-secp256k1-ecdsa = { version = "0.2.0", default-features = false, features = ["sha256", "static-syscalls"] }
-solana-vector-verifier = { workspace = true }
 vector-secp256k1 = { workspace = true }
+vector-verifier = { workspace = true }
 
 [dev-dependencies]
 k256 = { version = "0.13", features = ["ecdsa"] }
@@ -25,8 +25,8 @@ solana-address = { workspace = true }
 solana-instruction = "3.4.0"
 solana-program-error = "3.0"
 solana-vector-sdk = { workspace = true }
-solana-vector-testing = { workspace = true }
 vector-secp256k1 = { workspace = true, features = ["client"] }
+vector-testing = { workspace = true }
 
 [lints]
 workspace = true

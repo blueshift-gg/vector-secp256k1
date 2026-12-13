@@ -58,7 +58,7 @@ It refuses a next key: a secp256k1 account keeps its key.
 ## This repository
 
 ```text
-program/    the verifier: one `verify` function on solana-vector-verifier
+program/    the verifier: one `verify` function on vector-verifier
 sdk/        vector-secp256k1: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```
