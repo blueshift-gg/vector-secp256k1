@@ -16,7 +16,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp2
 ## Use it
 
 ```rust
-use blueshift_vector_sdk::{execute, Options};
+use vector_sdk::{execute, Options};
 
 let mut signer = vector_secp256k1::signer(&public_key, |digest| {
     let signature: Signature = key.sign_prehash(digest)?;

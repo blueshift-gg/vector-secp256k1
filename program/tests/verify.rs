@@ -6,13 +6,13 @@
 //! `Advance` only verifies the SHA-256 of `"vector:" || message` for a message
 //! the transaction determines. So the cases are generated with `k256`.
 
-use blueshift_vector_sdk::{find_vector_pda, signed, Prepared};
 use k256::ecdsa::{signature::hazmat::PrehashSigner, Signature, SigningKey as Secp256k1SigningKey};
 use mollusk_svm::{program::keyed_account_for_system_program, result::Check, Mollusk};
 use sha2::{Digest, Sha256};
 use solana_account::Account;
 use solana_address::Address;
 use solana_program_error::ProgramError;
+use vector_sdk::{find_vector_pda, signed, Prepared};
 use vector_secp256k1::{signer, ID as SECP256K1};
 use vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
