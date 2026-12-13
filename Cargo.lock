@@ -3073,14 +3073,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "solana-vector-secp256k1-sdk"
-version = "0.1.0"
-dependencies = [
- "solana-address 2.9.0",
- "solana-vector-sdk",
-]
-
-[[package]]
 name = "solana-vector-testing"
 version = "0.2.0-rc.1"
 source = "git+https://github.com/blueshift-gg/vector?rev=1b800188d7c142f1cef04e3b3be0f07ece2bf26a#1b800188d7c142f1cef04e3b3be0f07ece2bf26a"
@@ -3332,6 +3324,14 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 name = "vector-secp256k1"
 version = "0.1.0"
 dependencies = [
+ "solana-address 2.9.0",
+ "solana-vector-sdk",
+]
+
+[[package]]
+name = "vector-secp256k1-program"
+version = "0.1.0"
+dependencies = [
  "k256",
  "mollusk-svm",
  "pinocchio",
@@ -3343,9 +3343,9 @@ dependencies = [
  "solana-secp256k1",
  "solana-secp256k1-ecdsa",
  "solana-vector-sdk",
- "solana-vector-secp256k1-sdk",
  "solana-vector-testing",
  "solana-vector-verifier",
+ "vector-secp256k1",
 ]
 
 [[package]]

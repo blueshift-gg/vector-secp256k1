@@ -18,7 +18,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp2
 ```rust
 use solana_vector_sdk::{execute, Options};
 
-let mut signer = solana_vector_secp256k1_sdk::signer(&public_key, |digest| {
+let mut signer = vector_secp256k1::signer(&public_key, |digest| {
     let signature: Signature = key.sign_prehash(digest)?;
     Ok(signature.to_bytes().into())
 });
@@ -59,7 +59,7 @@ It refuses a next key: a secp256k1 account keeps its key.
 
 ```text
 program/    the verifier: one `verify` function on solana-vector-verifier
-sdk/        solana-vector-secp256k1-sdk: its address, lengths and signer. The program takes its ID from here
+sdk/        vector-secp256k1: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```
 

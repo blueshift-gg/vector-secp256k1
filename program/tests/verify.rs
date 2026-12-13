@@ -13,14 +13,14 @@ use solana_account::Account;
 use solana_address::Address;
 use solana_program_error::ProgramError;
 use solana_vector_sdk::{find_vector_pda, signed, Prepared};
-use solana_vector_secp256k1_sdk::{signer, ID as SECP256K1};
 use solana_vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };
+use vector_secp256k1::{signer, ID as SECP256K1};
 
 /// Vector and this verifier, as built.
 fn mollusk() -> Mollusk {
-    let mut mollusk = Mollusk::new(&SECP256K1, "../target/deploy/vector_secp256k1");
+    let mut mollusk = Mollusk::new(&SECP256K1, "../target/deploy/vector_secp256k1_program");
     load_vector(&mut mollusk);
     mollusk
 }

@@ -16,8 +16,8 @@ pinocchio::program_entrypoint!(process_instruction);
 pinocchio::no_allocator!();
 pinocchio::nostd_panic_handler!();
 
-pub use solana_vector_secp256k1_sdk::ID;
-use solana_vector_secp256k1_sdk::IDENTITY_LEN;
+pub use vector_secp256k1::ID;
+use vector_secp256k1::IDENTITY_LEN;
 
 // The length clients build with is the key's own.
 const _: () = assert!(IDENTITY_LEN == CompressedPoint::SIZE);
