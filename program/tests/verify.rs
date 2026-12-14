@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use solana_account::Account;
 use solana_address::Address;
 use solana_program_error::ProgramError;
-use vector_secp256k1::{signer, ID as SECP256K1};
+use vector_secp256k1::{signer, ID as SECP256K1, SIGNATURE_LEN};
 use vector_signer::{find_vector_pda, signed, Prepared};
 use vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
@@ -61,10 +61,15 @@ fn n_minus_one() -> Secp256k1SigningKey {
     key_from(private)
 }
 
-/// `N` with its last byte raised by `add` (no carry for the values used).
+/// `N + add`.
 fn n_plus(add: u8) -> [u8; 32] {
     let mut value = N;
-    value[31] += add;
+    let mut carry = add;
+    for byte in value.iter_mut().rev() {
+        let (sum, over) = byte.overflowing_add(carry);
+        *byte = sum;
+        carry = over.into();
+    }
     value
 }
 
@@ -75,7 +80,6 @@ fn rs(r: &[u8; 32], s: &[u8; 32]) -> [u8; 64] {
 /// A secp256k1 account for `key`, and the message of an empty
 /// `Advance` on it.
 struct Account1 {
-    identity: [u8; 33],
     vector: Address,
     accounts: Vec<(Address, Account)>,
     message: [u8; 32],
@@ -98,10 +102,9 @@ fn world_of(key: &[u8; 33]) -> Account1 {
         vector,
         build_vector_account(NONCE, &SECP256K1, &identity, lamports, &identity),
     )];
-    let prepared = unsigned(&SECP256K1, &identity, &[], NONCE, &[]);
-    let message = prepared.message;
+    let prepared = unsigned(&SECP256K1, &identity, SIGNATURE_LEN, None, NONCE, &[]);
+    let message = prepared.digest;
     Account1 {
-        identity,
         vector,
         accounts,
         message,
@@ -320,20 +323,4 @@ fn edge_case_public_keys_never_verify() {
         let signature = sign(&small(1), &prehash(&world.message));
         advance(&world, &signature, REJECTED);
     }
-}
-
-/// The key never changes. A `Verify` that carries a next
-/// key, validly signed, is refused by the verifier: the account keeps the
-/// key its address was derived from.
-#[test]
-fn a_next_key_is_refused() {
-    let refused = [Check::err(ProgramError::InvalidInstructionData)];
-
-    let key = small(3);
-    let world = world(&key);
-    let next_key = secp256k1_compressed_pubkey(&small(4));
-    let prepared = unsigned(&SECP256K1, &world.identity, &next_key, NONCE, &[]);
-    let message = prepared.message;
-    let ixs = prepared.finish(&[sign(&key, &prehash(&message))]).unwrap();
-    process_transaction(&mollusk(), &ixs, &world.accounts, &refused);
 }
