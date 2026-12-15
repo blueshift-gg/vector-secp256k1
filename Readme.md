@@ -11,7 +11,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp2
 | Identity | the 33-byte compressed public key |
 | Signature | 64 bytes, `(r, s)`, with no recovery id |
 | The key signs | the SHA-256 of `"vector:" \|\| message` |
-| Compute units | 71.0K, with the `Advance` |
+| Compute units | 71.2K, with the `Advance` |
 
 ## Use it
 
@@ -53,7 +53,7 @@ The account stores the key as given, and `Verify` refuses one that is not a comp
 
 It accepts a high `s`. That is harmless here: the second form of a signature approves the same message, and the message is what can't be used twice.
 
-It refuses a next key: a secp256k1 account keeps its key.
+It has no account of its own, so it refuses a `Verify` with any account after the digest.
 
 ## This repository
 

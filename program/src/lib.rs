@@ -33,9 +33,8 @@ pub fn process_instruction(
 
 /// Check that the key `identity` signed `entry`'s digest.
 pub fn verify(identity: &[u8], entry: Entry) -> ProgramResult {
-    // A key that stays names no next identity, and this verifier no account
-    // of its own.
-    if entry.next.is_some() || !entry.accounts.is_empty() {
+    // This verifier has no account of its own.
+    if !entry.accounts.is_empty() {
         return Err(ProgramError::InvalidArgument);
     }
     // The prefix is checked here: without it, `0x00 || x` would pass as the
