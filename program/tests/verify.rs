@@ -102,7 +102,7 @@ fn world_of(key: &[u8; 33]) -> Account1 {
         vector,
         build_vector_account(NONCE, &SECP256K1, &identity, lamports, &identity),
     )];
-    let prepared = unsigned(&SECP256K1, &identity, SIGNATURE_LEN, None, NONCE, &[]);
+    let prepared = unsigned(&SECP256K1, &identity, SIGNATURE_LEN, &[], NONCE, &[]);
     let message = prepared.digest;
     Account1 {
         vector,
