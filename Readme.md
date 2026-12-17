@@ -16,14 +16,16 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a secp2
 ## Use it
 
 ```rust
-use vector_signer::{execute, Options};
+use vector_secp256k1::Secp256k1;
+use vector_signer::{execute, Account, Options};
 
-let mut signer = vector_secp256k1::signer(&public_key, |digest| {
+let account = Account::new(Secp256k1::new(public_key));
+let sign = |digest: &[u8]| {
     let signature: Signature = key.sign_prehash(digest)?;
-    Ok(signature.to_bytes().into())
-});
+    Ok(signature.to_bytes().to_vec())
+};
 let executed = execute(
-    &mut [signer.at(nonce)],
+    &mut [account.at(nonce, ()).sign_with(sign)],
     &fee_payer,
     &instructions,
     &Options { valid_until: Some(slot + 150), ..Options::default() },
@@ -31,12 +33,12 @@ let executed = execute(
 ```
 
 ```ts
-import { execute } from "@blueshift-gg/vector";
-import { secp256k1Signer } from "@blueshift-gg/vector/secp256k1";
+import { execute, vector } from "@blueshift-gg/vector";
+import { secp256k1 } from "@blueshift-gg/vector-secp256k1";
 
-const signer = secp256k1Signer(publicKey, (digest) => kms.signDigest(digest));
+const account = vector(secp256k1(publicKey));
 const { instructions } = await execute({
-  signers: [{ signer, nonce }],
+  signers: [{ ...account.at(nonce), sign: (digest) => kms.signDigest(digest) }],
   feePayer,
   instructions: actions,
   validUntil: slot + 150,
@@ -45,7 +47,7 @@ const { instructions } = await execute({
 
 The SDK hands your function the 32-byte digest to sign, and never sees the key. Do not hash it again.
 
-`initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
+`account.initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
 ## What it refuses
 
@@ -59,7 +61,8 @@ It has no account of its own, so it refuses a `Verify` with any account after th
 
 ```text
 program/    the verifier: one `verify` function on vector-interface
-sdk/        vector-secp256k1: its address, lengths and signer. The program takes its ID from here
+sdk/        vector-secp256k1: its address, lengths and key. The program takes its ID from here
+sdk/ts/     @blueshift-gg/vector-secp256k1: the same key in TypeScript, checked against the Rust one by fixtures/sdk.json
 idl.json    the IDL, read from the SDK by Codama
 ```
 

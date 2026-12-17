@@ -12,10 +12,10 @@ use sha2::{Digest, Sha256};
 use solana_account::Account;
 use solana_address::Address;
 use solana_program_error::ProgramError;
-use vector_secp256k1::{signer, ID as SECP256K1, SIGNATURE_LEN};
-use vector_signer::{find_vector_pda, signed, Prepared};
+use vector_secp256k1::{Secp256k1, ID as SECP256K1, SIGNATURE_LEN};
+use vector_signer::{find_vector_pda, signed, Account as Vector, Prepared, SignError};
 use vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, unsigned, Scheme, NONCE,
 };
 
 /// Vector and this verifier, as built.
@@ -135,46 +135,54 @@ fn advance(world: &Account1, signature: &[u8], expected: Option<ProgramError>) {
 }
 
 /// The scenarios every scheme shares, with the key 1.
-fn with_key(run: impl FnOnce(Key)) {
+fn scheme() -> Scheme<'static, Secp256k1, impl FnMut(&[u8]) -> Result<Vec<u8>, SignError>> {
     let key = small(1);
-    run(Key {
+    Scheme {
         name: "secp256k1",
-        signer: signer(&secp256k1_compressed_pubkey(&key), |digest| {
-            let (signature, _recid) = key.sign_prehash(digest)?;
-            Ok(signature.to_bytes().into())
-        }),
+        key: Secp256k1::new(secp256k1_compressed_pubkey(&key)),
+        update: (),
+        sign: move |message: &[u8]| {
+            let (signature, _recid) = key.sign_prehash(message)?;
+            Ok(signature.to_bytes().to_vec())
+        },
         mollusk,
-    });
+    }
 }
 
 #[test]
 fn initialize() {
-    with_key(|key| key.initialize());
+    scheme().initialize();
 }
 
 #[test]
 fn advance_empty() {
-    with_key(|key| key.advance_empty());
+    scheme().advance_empty();
+}
+
+/// A client generated from `idl.json` builds the `Verify` the SDK builds.
+#[test]
+fn the_idl_is_the_verify_the_sdk_builds() {
+    scheme().verify_is_the_idls(include_str!("../../idl.json"));
 }
 
 #[test]
 fn advance_round_trips_spl_mint_authority() {
-    with_key(|key| key.round_trip_spl());
+    scheme().round_trip_spl();
 }
 
 #[test]
 fn close_via_advance() {
-    with_key(|key| key.close_via_advance());
+    scheme().close_via_advance();
 }
 
 #[test]
 fn withdraw_via_advance() {
-    with_key(|key| key.withdraw_via_advance());
+    scheme().withdraw_via_advance();
 }
 
 #[test]
 fn refusals() {
-    with_key(|key| key.refusals());
+    scheme().refusals();
 }
 
 const REJECTED: Option<ProgramError> = Some(ProgramError::MissingRequiredSignature);
@@ -272,7 +280,7 @@ fn keys_at_the_generator_initialize_and_sign() {
         let (system, system_account) = keyed_account_for_system_program();
         let payer = Address::new_unique();
         let (vector, _) = find_vector_pda(&SECP256K1, &identity);
-        let init = signer(&identity, |_| Err("no key".into()))
+        let init = Vector::new(Secp256k1::new(identity))
             .initialize(&payer)
             .remove(0);
         let result = mollusk().process_instruction(
@@ -323,4 +331,25 @@ fn edge_case_public_keys_never_verify() {
         let signature = sign(&small(1), &prehash(&world.message));
         advance(&world, &signature, REJECTED);
     }
+}
+
+/// `fixtures/sdk.json`: what the TypeScript package builds for the same key,
+/// byte for byte. `VECTOR_WRITE_FIXTURES=1` writes it anew.
+#[test]
+fn the_typescript_sdk_builds_what_this_one_does() {
+    vector_testing::sdk_fixture(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/sdk.json"),
+        |public| Secp256k1::new(public.try_into().unwrap()),
+        (),
+        "null",
+        || {
+            let key = small(1);
+            let public = secp256k1_compressed_pubkey(&key).to_vec();
+            let sign = move |message: &[u8]| {
+                let (signature, _recid) = key.sign_prehash(message)?;
+                Ok(signature.to_bytes().to_vec())
+            };
+            (public, Box::new(sign))
+        },
+    );
 }

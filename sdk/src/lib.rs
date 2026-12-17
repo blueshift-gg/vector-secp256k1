@@ -7,7 +7,7 @@
 
 use solana_address::declare_id;
 #[cfg(feature = "client")]
-use vector_signer::{signed_hash, SignError, VectorSigner};
+use solana_address::Address;
 
 #[cfg(feature = "idl")]
 codama::codama_program!(name = "vector-secp256k1");
@@ -20,22 +20,51 @@ pub const IDENTITY_LEN: usize = 33;
 /// Length of a signature.
 pub const SIGNATURE_LEN: usize = 64;
 
-/// The signer of a public key, for everything in `vector-signer`. `sign`
-/// signs the bytes it is given: a 32-byte digest, not to be hashed again.
+/// A compressed public key, for everything in `vector-signer`. Its private
+/// key signs the message, a 32-byte digest, without hashing it again.
 #[cfg(feature = "client")]
-pub fn signer<'a>(
-    public_key: &[u8; IDENTITY_LEN],
-    mut sign: impl FnMut(&[u8; 32]) -> Result<[u8; SIGNATURE_LEN], SignError> + 'a,
-) -> VectorSigner<'a> {
-    VectorSigner::new(ID, public_key, SIGNATURE_LEN, move |digest| {
-        Ok(sign(&signed_hash(digest))?.to_vec())
-    })
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Secp256k1 {
+    public_key: [u8; IDENTITY_LEN],
+}
+
+#[cfg(feature = "client")]
+impl Secp256k1 {
+    /// The key of `public_key`.
+    pub fn new(public_key: [u8; IDENTITY_LEN]) -> Self {
+        Self { public_key }
+    }
+}
+
+#[cfg(feature = "client")]
+impl vector_signer::Key for Secp256k1 {
+    type Update = ();
+
+    fn verifier(&self) -> Address {
+        ID
+    }
+
+    fn identity(&self) -> Vec<u8> {
+        self.public_key.to_vec()
+    }
+
+    fn update(&self, _: &()) -> Result<Vec<u8>, vector_signer::SignError> {
+        Ok(Vec::new())
+    }
+
+    fn signature_len(&self) -> usize {
+        SIGNATURE_LEN
+    }
+
+    fn message(&self, digest: &[u8; 32]) -> Vec<u8> {
+        vector_signer::signed_hash(digest).to_vec()
+    }
 }
 
 /// `Verify`, the program's one instruction, as the IDL has it:
 /// `vector_signer::execute` builds it. Check that the account's key signed
 /// `digest`. Vector's `Advance`, later in the transaction, checks that the
-/// digest is that transaction. The data is the signature alone.
+/// digest is that transaction. The data is the update's length, 0, then the signature.
 #[allow(dead_code)]
 #[cfg_attr(
     feature = "idl",
@@ -47,6 +76,9 @@ pub fn signer<'a>(
     ))
 )]
 struct Verify {
+    /// Length of the update: 0, as the key never changes.
+    #[cfg_attr(feature = "idl", codama(type = number(u16)))]
+    update_len: [u8; 2],
     signature: [u8; 64],
 }
-const _: () = assert!(size_of::<Verify>() == SIGNATURE_LEN);
+const _: () = assert!(size_of::<Verify>() == 2 + SIGNATURE_LEN);
