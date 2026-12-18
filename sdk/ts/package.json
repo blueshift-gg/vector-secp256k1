@@ -1,6 +1,6 @@
 {
   "name": "@blueshift-gg/vector-secp256k1",
-  "version": "0.1.0",
+  "version": "0.1.0-rc.1",
   "description": "secp256k1 keys for Vector accounts",
   "license": "MIT",
   "repository": {
